@@ -51,6 +51,15 @@ jobs:
       - name: Copy web files into the app
         run: npx cap sync android
 
+      - name: Set app icon
+        run: |
+          test -f icon.png
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in android/app/src/main/res/mipmap-*; do
+            cp icon.png "$d/ic_launcher.png"
+            cp icon.png "$d/ic_launcher_round.png"
+          done
+
       - name: Build debug APK
         working-directory: android
         run: |

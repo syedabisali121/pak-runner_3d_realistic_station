@@ -39,6 +39,7 @@ jobs:
           npm install three@0.128.0
           cp node_modules/three/build/three.min.js www/three.min.js
           sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' www/index.html
+          sed -i "s/__BUILD_NUMBER__/${GITHUB_RUN_NUMBER}/g" www/index.html
           grep -n "three.min.js" www/index.html | head -3
 
       - name: Install Capacitor and create the Android project
@@ -63,8 +64,43 @@ jobs:
             cp icon.png "$d/ic_launcher_round.png"
           done
 
+      - name: Configure persistent APK signing and version
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || (echo "Missing GitHub secret ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || (echo "Missing GitHub secret ANDROID_KEYSTORE_PASSWORD" && exit 1)
+          test -n "$ANDROID_KEY_ALIAS" || (echo "Missing GitHub secret ANDROID_KEY_ALIAS" && exit 1)
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/pakrunner-release.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = s.replace("versionCode 1", f"versionCode {os.environ['GITHUB_RUN_NUMBER']}")
+          s = s.replace('versionName "1.0"', f'versionName "1.0.{os.environ["GITHUB_RUN_NUMBER"]}"')
+          signing = '''
+              signingConfigs {
+                  release {
+                      storeFile file("pakrunner-release.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  }
+              }
+          '''
+          s = s.replace("    buildTypes {", signing + "\\n    buildTypes {")
+          s = s.replace("        debug {", "        debug {\\n            signingConfig signingConfigs.release")
+          p.write_text(s)
+          PY
+
       - name: Build debug APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon

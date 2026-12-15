@@ -91,7 +91,7 @@ jobs:
                   }
               }
           '''
-          s = s.replace("    buildTypes {", signing + "\\n    buildTypes {\\n        debug {\\n            signingConfig signingConfigs.release\\n        }")
+          s = s.replace("    buildTypes {", signing + "\n    buildTypes {\n        debug {\n            signingConfig signingConfigs.release\n        }")
           p.write_text(s)
           PY
 

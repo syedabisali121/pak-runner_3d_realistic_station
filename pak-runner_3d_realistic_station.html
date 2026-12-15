@@ -16,16 +16,16 @@ canvas{display:block}
 addEventListener('error',e=>{const m=document.getElementById('msg');if(m){m.style.display='';m.innerHTML='Error: '+e.message}});
 const CURRENT_BUILD=__BUILD_NUMBER__;
 const T=THREE,$=i=>document.getElementById(i),R=Math.random;
-const ren=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-ren.setPixelRatio(Math.min(devicePixelRatio,1.25));ren.shadowMap.enabled=false;document.body.appendChild(ren.domElement);
+const ren=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ren.setPixelRatio(Math.min(devicePixelRatio,1.6));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;document.body.appendChild(ren.domElement);
 const sc=new T.Scene();sc.background=new T.Color('#a9d0ea');sc.fog=new T.Fog('#c4dbe6',35,100);
 const cam=new T.PerspectiveCamera(62,1,.1,200);
 function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.7?72:60;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const hemi=new T.HemisphereLight('#dff0ff','#6b5a3a',.75);sc.add(hemi);
-const sun=new T.DirectionalLight('#fff1d6',.85);sun.position.set(8,18,6);sun.castShadow=false;
+const sun=new T.DirectionalLight('#fff1d6',.85);sun.position.set(8,18,6);sun.castShadow=true;
 // shadow box covers the track and the tree rows far ahead (about 48 units); updateProjectionMatrix is needed or the box is ignored
-Object.assign(sun.shadow.camera,{left:-15,right:47,top:40,bottom:-14,near:2,far:140});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sc.add(sun);
+Object.assign(sun.shadow.camera,{left:-15,right:47,top:40,bottom:-14,near:2,far:140});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sc.add(sun);
 const mats={},M=c=>mats[c]||(mats[c]=new T.MeshStandardMaterial({color:c,roughness:.7}));
 function add(p,geo,c,x,y,z){const m=new T.Mesh(geo,typeof c==='string'?M(c):c);m.position.set(x,y,z);m.castShadow=false;p.add(m);return m}
 const B=(p,c,w,h,d,x,y,z)=>add(p,new T.BoxGeometry(w,h,d),c,x,y,z);
@@ -932,7 +932,7 @@ async function checkForUpdates(){
  try{
   const r=await fetch('https://api.github.com/repos/syedabisali121/pak-runner_3d_realistic_station/releases/latest',{cache:'no-store'});
   if(!r.ok)throw new Error('Could not check GitHub right now.');
-  const rel=await r.json(),m=/^build-(\\d+)$/.exec(rel.tag_name||''),latest=m?Number(m[1]):0;
+  const rel=await r.json(),m=/^build-(\d+)$/.exec(rel.tag_name||''),latest=m?Number(m[1]):0;
   if(!latest||latest<=CURRENT_BUILD){alert('Your Pak Runner 3D is up to date!');return}
   const apk=(rel.assets||[]).find(a=>a.name==='Pak-Runner-3D.apk');
   if(!apk)throw new Error('The latest APK asset was not found.');

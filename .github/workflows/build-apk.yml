@@ -103,7 +103,7 @@ jobs:
           for p in Path("android").rglob("*.gradle"):
               s = p.read_text()
               if "mavenCentral()" in s and mirror not in s:
-                  s = s.replace("mavenCentral()", mirror + "\\n                mavenCentral()")
+              s = s.replace("mavenCentral()", mirror + chr(10) + "                mavenCentral()")
                   p.write_text(s)
           PY
 

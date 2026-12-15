@@ -937,7 +937,9 @@ async function checkForUpdates(){
   const apk=(rel.assets||[]).find(a=>a.name==='Pak-Runner-3D.apk');
   if(!apk)throw new Error('The latest APK asset was not found.');
   if(confirm('A new version is available (build '+latest+'). Download it now?')){
-   const a=document.createElement('a');a.href=apk.browser_download_url;a.target='_system';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+   const C=window.Capacitor,B=C&&C.registerPlugin?C.registerPlugin('Browser'):null;
+    if(B)await B.open({url:apk.browser_download_url});
+    else{const a=document.createElement('a');a.href=apk.browser_download_url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
   }
  }catch(e){alert(e.message||'Update check failed. Please try again later.')}
  finally{updateBtn.disabled=false;updateBtn.textContent=old}

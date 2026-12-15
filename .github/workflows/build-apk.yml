@@ -5,11 +5,14 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      GAME_FILE: pak-runner_3d_realistic_station.html   # name of your game file in the repo root
+      GAME_FILE: pak-runner_3d_realistic_station.html
       APP_NAME: Pak Runner 3D
       APP_ID: com.abisali.pakrunner
 
@@ -66,9 +69,16 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Prepare direct APK download
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/Pak-Runner-3D.apk
+
+      - name: Publish APK as a GitHub Release asset
+        uses: softprops/action-gh-release@v2
         with:
-          name: pak-runner-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          
+          tag_name: build-${{ github.run_number }}
+          name: Pak Runner 3D build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: release/Pak-Runner-3D.apk
